@@ -1,0 +1,40 @@
+services:
+  frontend:
+    image: chmod351/radar-frontend:latest
+    pull_policy: always
+    ports:
+      - "3000:3000"
+    environment:
+      - RADAR_API_URL=http://api:8080
+      - JWT_SECRET=${JWT_SECRET}
+    networks:
+      - radar_net
+    depends_on:
+      - api
+
+  api:
+    image: chmod351/radar-api:latest
+    pull_policy: always
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - WORKER_URL=http://worker:8081
+      - ALLOWED_ORIGIN=http://localhost:3000
+    networks:
+      - radar_net
+    depends_on:
+      - worker
+
+  worker:
+    image: chmod351/radar-worker:latest
+    pull_policy: always
+    environment:
+      - PORT=8081
+      - RADAR_API_URL=http://api:8080
+    networks:
+      - radar_net
+
+networks:
+  radar_net:
+    driver: bridge
