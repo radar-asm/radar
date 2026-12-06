@@ -186,3 +186,38 @@ docker pull chmod351/radar:latest
 docker compose up -d
 ```
 
+## 11. AWS ECS Fargate deployment
+
+Radar also supports running scan workers on **Amazon ECS with AWS Fargate**. In this mode, the API launches worker tasks in your ECS cluster instead of starting worker containers through the local Docker socket.
+
+Set the worker provider to `ecs` in your deployment's `.env` file and configure the AWS and ECS values below:
+
+```dotenv
+SCAN_WORKER_PROVIDER=ecs
+
+# Public URL of the frontend
+FRONTEND_URL=http://localhost:3000
+
+# AWS credentials for the API to call ECS
+AWS_REGION=us-east-2
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+
+# ECS/Fargate task configuration
+ECS_CLUSTER=
+ECS_TASK_DEFINITION=
+ECS_CONTAINER_NAME=
+ECS_SUBNETS=
+ECS_SECURITY_GROUPS=
+ECS_ASSIGN_PUBLIC_IP=ENABLED
+```
+
+Replace the example region with the AWS region where your ECS cluster, task definition, subnets, and security groups are configured. Use the exact cluster name, task definition (including revision if applicable), and container name from your ECS task definition.
+
+Provide subnet and security-group IDs as comma-separated values if you configure more than one. Set `ECS_ASSIGN_PUBLIC_IP` to `ENABLED` or `DISABLED` according to your task's network configuration.
+
+The ECS task definition must use the Fargate launch type (or be Fargate-compatible), define the worker container, and have the required CPU, memory, networking, and IAM permissions. The API's AWS identity must be allowed to run ECS tasks and pass the task/execution roles used by the task definition.
+
+Keep AWS credentials in your local `.env` or a secrets manager. **Do not commit credentials to the repository.** For production, prefer an IAM role or temporary credentials over long-lived access keys.
+
+The local Docker deployment remains supported with `SCAN_WORKER_PROVIDER=local`; ECS Fargate is an alternative worker execution provider.
