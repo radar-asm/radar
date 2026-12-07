@@ -156,5 +156,5 @@ WHERE status = 'running';
 ## Repositories
 
 - [Backend Public Repository](https://github.com/radar-asm/radar-api)
-- [Frontend Public Repository](https://github.com/radar-asm/radar-frontend)
+- [Frontend Public Repository](https://github.com/radar-asm/radar-platform)
 - [Worker Public Repository](https://github.com/radar-asm/radar-worker)
