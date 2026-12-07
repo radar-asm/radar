@@ -89,3 +89,8 @@ docker compose up -d
 ```
 
 When scans fail, inspect API logs for task scheduling/webhook/database errors, then worker logs for execution and network errors. Confirm API reachability and webhook-secret consistency. `docker compose down -v` deletes named volumes and may permanently remove local PostgreSQL data; back up production databases separately before upgrades.
+
+# Repos
+![Backend Public Repository](https://github.com/radar-asm/radar-api)
+![Frontend Public Repository](https://github.com/radar-asm/radar-user-platform)
+![Worker Public Repository](https://github.com/radar-asm/radar-worker)
