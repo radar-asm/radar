@@ -5,7 +5,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - RADAR_API_URL=http://api:8080
+      - RADAR_API_URL=${RADAR_API_URL} # YOUR API
       - JWT_SECRET=${JWT_SECRET}
     networks:
       - radar_net
@@ -23,10 +23,10 @@ services:
       - DATABASE_URL=${DATABASE_URL}
       - SCAN_WORKER_PROVIDER=local
       - SCAN_WORKER_IMAGE=chmod351/radar:latest
-      - SCAN_WORKER_NETWORK=radar_net
-      - SELF_HOST_API_URL=http://api:8080
+      - SCAN_WORKER_NETWORK=${SCAN_WORKER_NETWORK}
+      - SELF_HOST_API_URL=${RADAR_API_URL}
       - RADAR_WEBHOOK_SECRET=${RADAR_WEBHOOK_SECRET}
-      - ALLOWED_ORIGIN=http://localhost:3000
+      - ALLOWED_ORIGIN=${FRONTEND_URL}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
@@ -39,7 +39,7 @@ services:
     pull_policy: always
     environment:
       - PORT=8081
-      - RADAR_API_URL=http://api:8080
+      - RADAR_API_URL=${RADAR_API_URL}
     networks:
       - radar_net
 

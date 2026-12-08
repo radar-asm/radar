@@ -14,7 +14,26 @@ The stack contains a frontend, API, PostgreSQL, and scan workers. The API coordi
 - PostgreSQL 16 or compatible managed PostgreSQL
 - Local scans: Docker socket access
 - Cloud scans: AWS ECS/Fargate, task definition, VPC subnets, security group, and IAM permissions
+## Organizations and Team Management
+Radar is designed for self-hosted, single-instance deployments. Each installation manages its own users and organizations within its local environment.
+## Organization Creation and Ownership
+When a user registers for the first time in a Radar instance, an organization is created automatically based on the user's corporate email domain.
 
+The first user who registers can manually claim ownership of that organization. This initial ownership claim does not require an email challenge or organization token.
+
+Once ownership has been claimed, the owner can create and manage additional organizations (workspaces) within the same Radar instance.
+Automatic Membership
+Users who register in the same self-hosted Radar instance are automatically associated with the default organization.
+
+The organization owner can view and manage users belonging to that organization. No invitation is required for users to join the default organization.
+## Workspaces and Team Separation
+Organization owners can create additional organizations to separate teams, projects, or business units.
+
+Each workspace has its own membership. Users assigned to a workspace can only access the organization and resources they are authorized to access.
+
+This allows a single Radar installation to manage multiple teams while keeping their organizational data separated.
+Privacy and Telemetry
+Radar does not collect or transmit telemetry. The application does not send usage analytics, behavioral tracking, or telemetry data to external services.
 ## Local deployment (Docker Compose)
 
 ### 0. Install Docker and configure user permissions
@@ -89,10 +108,12 @@ Use the same `JWT_SECRET` in frontend and API. `RADAR_WEBHOOK_SECRET` must match
 ### 3. Start with Docker Compose
 
 ```bash
-docker compose up -d
+`docker compose up -d`
 # Or force container recreation:
 # docker compose up -d --force-recreate
 ```
+if you wanna deploy your backend and run it in the cloud
+`docker compose -f docker-compose.cloud.yml`
 
 Dashboard: `http://localhost:3000` · API: `http://localhost:8080`
 
@@ -137,6 +158,7 @@ docker compose up -d
 
 When scans fail, inspect API logs for task scheduling, webhook, or database errors, then worker logs for execution and network errors. Confirm API reachability and webhook-secret consistency. `docker compose down -v` deletes named volumes and may permanently remove local PostgreSQL data; back up production databases separately before upgrades.
 
+
 ### Known issue: Bulk `scans` status update (`status = 'running'`)
 
 A query may fail or over-match when updating scan state globally without scoping by scan ID:
@@ -148,7 +170,7 @@ SET
   status = 'completed',
   last_activity_at = CURRENT_TIMESTAMP
 WHERE status = 'running';
-``` 
+```
 - Impact: Can mark concurrent active scans as completed prematurely or fail under lock contention when multiple scans run in parallel.
 
 - Mitigation: Scope updates explicitly by primary key / scan_id (and expected state) inside a transaction rather than updating every row with status = 'running'
