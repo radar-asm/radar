@@ -2,48 +2,79 @@ services:
   frontend:
     image: chmod351/radar-frontend:latest
     pull_policy: always
+    restart: unless-stopped
     ports:
       - "3000:3000"
     environment:
-      - RADAR_API_URL=http://api:8080
-      - JWT_SECRET=${JWT_SECRET}
+      RADAR_API_URL: http://api:8080
+      JWT_SECRET: ${JWT_SECRET:-radar_local_jwt_secret_change_me_32_chars}
     networks:
       - radar_net
     depends_on:
-      - api
+      api:
+        condition: service_started
 
   api:
     image: chmod351/radar-api:latest
     pull_policy: always
+    restart: unless-stopped
     ports:
       - "8080:8080"
     environment:
-      - PORT=8080
-      - JWT_SECRET=${JWT_SECRET}
-      - DATABASE_URL=${DATABASE_URL}
-      - SCAN_WORKER_PROVIDER=local
-      - SCAN_WORKER_IMAGE=chmod351/radar:latest
-      - SCAN_WORKER_NETWORK=radar_net
-      - SELF_HOST_API_URL=http://api:8080
-      - RADAR_WEBHOOK_SECRET=${RADAR_WEBHOOK_SECRET}
-      - ALLOWED_ORIGIN=http://localhost:3000
+      PORT: 8080
+      JWT_SECRET: ${JWT_SECRET:-radar_local_jwt_secret_change_me_32_chars}
+      DATABASE_URL: postgres://${POSTGRES_USER:-radar}:${POSTGRES_PASSWORD:-radar_local_pass}@postgres:5432/${POSTGRES_DB:-radar}
+      SCAN_WORKER_PROVIDER: local
+      SCAN_WORKER_IMAGE: chmod351/radar:latest
+      SCAN_WORKER_NETWORK: radar_net
+      SELF_HOST_API_URL: http://api:8080
+      RADAR_WEBHOOK_SECRET: ${RADAR_WEBHOOK_SECRET:-radar_local_webhook_secret_change_me_32_chars}
+      ALLOWED_ORIGIN: http://localhost:3000
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - radar_net
     depends_on:
-      - worker
+      postgres:
+        condition: service_healthy
+      worker:
+        condition: service_started
 
   worker:
     image: chmod351/radar:latest
     pull_policy: always
+    restart: unless-stopped
     environment:
-      - PORT=8081
-      - RADAR_API_URL=http://api:8080
+      PORT: 8081
+      RADAR_API_URL: http://api:8080
     networks:
       - radar_net
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-radar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-radar_local_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-radar}
+    volumes:
+      - radar_pgdata:/var/lib/postgresql/data
+    networks:
+      - radar_net
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
 networks:
   radar_net:
     name: radar_net
     driver: bridge
+
+volumes:
+  radar_pgdata:
+
