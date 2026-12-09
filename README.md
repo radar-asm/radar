@@ -6,6 +6,13 @@ Radar is a self-hosted attack-surface monitoring platform. It orchestrates recon
 
 The stack contains a frontend, API, PostgreSQL, and scan workers. The API coordinates scans and persists results; workers run in local Docker or AWS ECS/Fargate. Radar helps inventory externally visible assets and track changes; it does not replace authorization, vulnerability validation, or penetration testing.
 
+
+https://github.com/user-attachments/assets/492b89f5-bde5-4918-9ca2-110b62355d84
+
+
+
+
+
 <img width="3837" height="3929" alt="diagram" src="https://github.com/user-attachments/assets/eef5655d-79dc-4a12-abf6-24f03e743936" />
 
 ## Requirements
