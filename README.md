@@ -124,6 +124,13 @@ if you wanna deploy your backend and run it in the cloud
 
 Dashboard: `http://localhost:3000` · API: `http://localhost:8080`
 
+### SEED
+
+docker compose exec api bun run src/seed.ts
+
+username: owner@radar-demo.test
+password:Password123!
+
 If PostgreSQL is not external, add a `postgres:16-alpine` service and `pgdata` named volume to Compose. Set `DATABASE_URL` to `postgres://USER:PASSWORD@postgres:5432/radar`. Use a strong password and persist the volume.
 
 ## Cloud worker deployment (AWS ECS/Fargate)
