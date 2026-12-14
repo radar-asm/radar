@@ -46,7 +46,6 @@ Radar does not collect or transmit telemetry. The application does not send usag
 ### 0. Install Docker and configure user permissions
 
 #### Linux (Arch Linux / systemd distributions)
-
 1. **Install Docker and Compose:**
    On Arch Linux, install the official packages from `pacman`:
    ```bash
@@ -74,7 +73,6 @@ Radar does not collect or transmit telemetry. The application does not send usag
 > Membership in the `docker` group grants effective root-level control over the host because the Docker daemon runs with root privileges and can mount host paths into containers. Only add trusted users.
 
 #### Windows (Windows 10/11 with WSL 2)
-
 1. **Enable virtualization and WSL 2:**
    Ensure hardware virtualization is enabled in BIOS/UEFI and WSL 2 is installed (run `wsl --install` in an elevated PowerShell window if needed).
 
@@ -187,10 +185,70 @@ WHERE status = 'running';
 ```
 - Impact: Can mark concurrent active scans as completed prematurely or fail under lock contention when multiple scans run in parallel.
 
-- Mitigation: Scope updates explicitly by primary key / scan_id (and expected state) inside a transaction rather than updating every row with status = 'running'
+- Mitigation: Scope updates explicitly by primary key / scan_id (and expected state) inside a transaction rather than updating every row with `status = 'running'`
 
 ## Repositories
 
 - [Backend Public Repository](https://github.com/radar-asm/radar-api)
 - [Frontend Public Repository](https://github.com/radar-asm/radar-platform)
 - [Worker Public Repository](https://github.com/radar-asm/radar-worker)
+
+## Product roadmap
+
+This roadmap describes planned product work. Items listed here are not implemented or guaranteed until delivered and released.
+
+### 1. Deterministic recommendations
+
+Implement a deterministic recommendation engine driven by scan findings and their supporting evidence.
+
+- Build a versioned, testable rule catalog that maps findings to remediation guidance, rationale, and priority.
+- Make recommendations context-aware: consider the detected service and protocol, exposure, asset relationships, finding severity, and available evidence.
+- Avoid treating every open port as a vulnerability. A port should trigger protocol- and service-specific interpretation; recommendations should only appear when the observed conditions support them.
+- Include the affected asset, evidence, confidence or applicability conditions, remediation steps, and the reason for the assigned priority.
+- Keep the initial implementation rule-based and reproducible; recommendations must not depend on nondeterministic LLM output.
+
+### 2. Delta history and change intelligence
+
+Extend delta history while preserving the existing recent-history behavior.
+
+- Keep the current endpoint that returns the latest five deltas.
+- Add dedicated weekly, monthly, and yearly delta endpoints so clients can request changes over explicit time windows.
+- Document the current delta implementation's actual scope, data sources, comparison behavior, and known limitations before expanding it.
+- Improve delta detail beyond isolated events such as a newly discovered or changed subdomain. Where the scan data supports it, expose the affected attack-surface elements and their relationships: domains, subdomains, IP addresses, DNS records, services, ports, and relevant observations.
+- Distinguish additions, removals, modifications, and changes that cannot be confirmed because a scan was incomplete or an observation is missing. Do not interpret missing data as proof that an asset disappeared or a finding was remediated.
+- Preserve timestamps and enough before/after context for users to understand what changed and why it matters.
+
+### 3. Infrastructure relationship graphs
+
+Implement graph visualizations that help users understand how the target's observed external infrastructure is connected.
+
+- Represent supported entities such as root domains, subdomains, DNS records, IP addresses, autonomous systems, hosts, services, and exposed ports.
+- Model relationships explicitly (for example, resolves-to, hosted-on/shared-IP, belongs-to-ASN, and exposes-service) and retain the source and timestamp of each observation.
+- Distinguish directly observed relationships from inferred relationships; show uncertainty rather than presenting an inference as fact.
+- Handle high-cardinality relationships, especially one IP address associated with many subdomains, without producing an unreadable hairball. Explore grouping, clustering, filtering, progressive expansion, and detail-on-demand.
+- Make it possible to navigate from a graph node to its asset details, scan history, findings, and related nodes.
+- Treat shared infrastructure as an observed relationship, not automatic proof of a viable lateral movement path or exploitable trust boundary.
+
+### 4. Dashboard analytics
+
+Add a dedicated API endpoint to provide the aggregated data required by the initial dashboard, avoiding multiple unrelated client-side requests.
+
+The dashboard should prioritize information that helps an operator understand the current attack surface and decide what to inspect next. Candidate metrics include:
+
+- Current asset inventory, with useful breakdowns by asset type.
+- Exposure and finding counts by severity and status.
+- Recent attack-surface changes over time.
+- Scan freshness, last successful scan, and scan coverage or incomplete-scan indicators.
+- Assets or services with the highest concentration of relevant findings.
+- A concise summary of the most important changes and exposures.
+
+Define the endpoint contract around metrics that can be computed reliably from persisted observations. Keep time ranges, empty states, and partial or stale data explicit so charts do not imply certainty the underlying data does not provide.
+
+### 5. UI information architecture and visualization
+
+Improve the dashboard and asset views so the information is legible to both technical operators and users who need a high-level overview.
+
+- Add purposeful charts for inventory, exposure distribution, and attack-surface changes; every chart should answer a concrete operational question.
+- Integrate infrastructure graphs with asset details and findings rather than treating the graph as a decorative standalone view.
+- Improve node and asset detail views to expose relationships, protocols, services, evidence, and historical changes.
+- Preserve clear visual hierarchy, useful empty/loading/error states, and accessible labels. Visual polish must not hide uncertainty or replace actionable information.
